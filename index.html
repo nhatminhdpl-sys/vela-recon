@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src https://api.polar.sh;">
+  <title>Vela Recon — 100% Offline Payment &amp; CSV Reconciliation Workbench</title>
+  <meta name="description" content="100% offline-first CSV payment reconciliation workbench: compare bank settlements, Stripe/PayPal payouts, and internal merchant ledgers locally with zero telemetry and SHA-256 audit reports.">
+  <meta name="keywords" content="offline payment reconciliation, CSV reconciliation tool, bank settlement vs merchant ledger, Stripe payout reconciliation, PayPal CSV diff, offline financial audit">
+  <meta name="theme-color" content="#0b1120">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Vela Recon — Offline Payment &amp; CSV Reconciliation Workbench">
+  <meta property="og:description" content="Reconcile Bank/PSP settlement CSVs against merchant ledgers 100% locally in your browser. Zero bytes leave your machine.">
+  <meta property="og:site_name" content="Vela Recon">
+
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Vela Recon",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Web, Linux, macOS, Windows (Offline PWA)",
+    "softwareVersion": "1.0.0",
+    "description": "100% offline-first CSV payment and bank settlement reconciliation workbench with integer minor-unit math, fuzzy fee/timestamp matching, and SHA-256 audit exports.",
+    "author": {
+      "@type": "Organization",
+      "name": "Vela Micro-Studio",
+      "email": "nhatminh.dpl@gmail.com"
+    },
+    "offers": [
+      {
+        "@type": "Offer",
+        "name": "Free Workbench",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Vela Recon Pro (Monthly)",
+        "price": "9.00",
+        "priceCurrency": "USD"
+      },
+      {
+        "@type": "Offer",
+        "name": "Vela Recon Pro (Lifetime)",
+        "price": "39.00",
+        "priceCurrency": "USD"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./index.html">
+        <img src="./icon.svg" alt="" width="30" height="30" class="brand-icon">
+        <span class="brand-text">
+          <strong>Vela Recon</strong>
+          <span class="brand-sub">by Vela Micro-Studio</span>
+        </span>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="trust-pill" id="offline-trust-pill" title="All CSV parsing, matching, hashing, and reporting run locally in browser memory">
+          <span class="trust-dot" aria-hidden="true"></span>
+          100% Offline &bull; 0 Bytes Leave Your Browser
+        </span>
+
+        <button type="button" class="btn btn-secondary btn-sm" id="load-sample-btn">
+          Load Sample CSVs
+        </button>
+
+        <span class="badge badge-free" id="license-status-badge">Free</span>
+
+        <button type="button" class="btn btn-pro btn-sm" id="open-license-modal-btn">
+          Pro License
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="notice-banner" role="note">
+      <div>
+        <strong>Client-Side Zero-Upload Reconciliation:</strong> Bank statements &amp; merchant ledgers stay 100% in browser memory with exact integer minor-unit math.
+        Free tier reconciles up to <strong>500 rows/file</strong>; unlock <strong>Pro</strong> for unlimited rows, Fuzzy Fee/Time Matching, custom presets &amp; SHA-256 audit exports.
+      </div>
+      <a href="./privacy.html">Zero-Telemetry Privacy Policy</a>
+    </div>
+
+    <!-- Dual File Dropzone -->
+    <section class="grid-2" aria-label="CSV Input Sources" style="margin-bottom: 18px;">
+      <!-- File A -->
+      <div class="card dropzone-card">
+        <div class="card-header" style="margin-bottom: 0;">
+          <div>
+            <h1 class="card-title">File A &mdash; Bank / PSP Settlement CSV</h1>
+            <p class="card-subtitle">Stripe balance export, PayPal activity, or bank statement</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="toggle-paste-a-btn">Paste CSV</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="clear-a-btn">Clear</button>
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone-a" tabindex="0" role="button" aria-label="Drop or select File A CSV">
+          <div class="dropzone-title">Drop Bank / PSP CSV here</div>
+          <div class="dropzone-hint">Supports UTF-8 BOM, comma/semicolon/tab/pipe delimiters, US &amp; EU currency formats</div>
+          <label class="btn btn-secondary btn-sm" for="file-input-a">Choose File A</label>
+          <input type="file" id="file-input-a" accept=".csv,.tsv,.txt,text/csv,text/plain" class="hidden">
+        </div>
+
+        <div id="paste-wrap-a" class="hidden">
+          <div class="field-group" style="margin-bottom: 8px;">
+            <label class="field-label" for="paste-input-a">Paste Raw CSV (File A)</label>
+            <textarea id="paste-input-a" placeholder="Reference,Amount,Posting Date,Currency,Type&#10;TXN-1001,150.00,2026-12-20T10:00:00Z,USD,settled"></textarea>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="apply-paste-a-btn">Parse Pasted CSV A</button>
+        </div>
+
+        <div class="file-meta-bar" id="meta-a">
+          <div class="file-meta-row">
+            <span id="meta-a-name">No file loaded</span>
+            <span id="meta-a-stats" class="mono">0 rows</span>
+          </div>
+          <div class="file-hash" id="meta-a-hash">SHA-256: &mdash;</div>
+        </div>
+      </div>
+
+      <!-- File B -->
+      <div class="card dropzone-card">
+        <div class="card-header" style="margin-bottom: 0;">
+          <div>
+            <h2 class="card-title">File B &mdash; Merchant / Internal Ledger CSV</h2>
+            <p class="card-subtitle">Internal OMS orders, ERP ledger, or gateway database export</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="toggle-paste-b-btn">Paste CSV</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="clear-b-btn">Clear</button>
+          </div>
+        </div>
+
+        <div class="dropzone dropzone-b" id="dropzone-b" tabindex="0" role="button" aria-label="Drop or select File B CSV">
+          <div class="dropzone-title">Drop Merchant / Ledger CSV here</div>
+          <div class="dropzone-hint">Supports ISO-8601, MM/DD/YYYY, DD/MM/YYYY, Unix epochs, and accounting (1,234.56)</div>
+          <label class="btn btn-secondary btn-sm" for="file-input-b">Choose File B</label>
+          <input type="file" id="file-input-b" accept=".csv,.tsv,.txt,text/csv,text/plain" class="hidden">
+        </div>
+
+        <div id="paste-wrap-b" class="hidden">
+          <div class="field-group" style="margin-bottom: 8px;">
+            <label class="field-label" for="paste-input-b">Paste Raw CSV (File B)</label>
+            <textarea id="paste-input-b" placeholder="Transaction ID,Amount,Created At,Currency,Status&#10;TXN-1001,150.00,2026-12-20T10:01:00Z,USD,paid"></textarea>
+          </div>
+          <button type="button" class="btn btn-emerald btn-sm" id="apply-paste-b-btn">Parse Pasted CSV B</button>
+        </div>
+
+        <div class="file-meta-bar" id="meta-b">
+          <div class="file-meta-row">
+            <span id="meta-b-name">No file loaded</span>
+            <span id="meta-b-stats" class="mono">0 rows</span>
+          </div>
+          <div class="file-hash" id="meta-b-hash">SHA-256: &mdash;</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Column Mapping Bar -->
+    <section class="card" id="mapping-card" aria-label="Column Mapping and Presets">
+      <div class="preset-toolbar">
+        <div class="field-group preset-select-group">
+          <label class="field-label" for="preset-select">Mapping Preset</label>
+          <select id="preset-select"></select>
+        </div>
+
+        <div class="preset-save-group">
+          <div class="field-group">
+            <label class="field-label" for="custom-preset-name">Custom Preset (Pro)</label>
+            <input type="text" id="custom-preset-name" placeholder="e.g. Adyen EU vs ERP" autocomplete="off">
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="save-preset-btn">Save Preset</button>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="delete-preset-btn">Delete Preset</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="mapping-side">
+          <div class="mapping-side-title">
+            <span>File A Column Mapping</span>
+            <span class="muted" id="mapping-a-hint">Auto-detect ready</span>
+          </div>
+          <div class="mapping-fields">
+            <div class="field-group">
+              <label class="field-label" for="map-a-id">ID</label>
+              <select id="map-a-id"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="map-a-amount">Amount</label>
+              <select id="map-a-amount"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="map-a-date">Timestamp</label>
+              <select id="map-a-date"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="map-a-currency">Currency</label>
+              <select id="map-a-currency"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="map-a-status">Status</label>
+              <select id="map-a-status"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="mapping-side">
+          <div class="mapping-side-title">
+            <span>File B Column Mapping</span>
+            <span class="muted" id="mapping-b-hint">Auto-detect ready</span>
+          </div>
+          <div class="mapping-fields">
+            <div class="field-group">
+              <label class="field-label" for="map-b-id">ID</label>
+              <select id="map-b-id"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="map-b-amount">Amount</label>
+              <select id="map-b-amount"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="map-b-date">Timestamp</label>
+              <select id="map-b-date"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="map-b-currency">Currency</label>
+              <select id="map-b-currency"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="map-b-status">Status</label>
+              <select id="map-b-status"></select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Reconciliation Options Bar -->
+    <section class="card" id="options-card" aria-label="Reconciliation Options">
+      <div class="options-bar">
+        <div class="options-controls">
+          <label class="toggle-pill" title="Free Exact Match compares normalized ID, currency, and exact minor-unit amount. Pro Fuzzy Match pairs unmatched rows within amount &amp; time tolerance.">
+            <input type="checkbox" id="fuzzy-match-toggle">
+            <span>Fuzzy Match</span>
+            <span class="badge badge-pro">Pro</span>
+          </label>
+
+          <div class="field-group option-input-box">
+            <label class="field-label" for="amount-tolerance-input">&plusmn; Amount Tolerance</label>
+            <input type="number" id="amount-tolerance-input" value="0.50" min="0" step="0.01">
+          </div>
+
+          <div class="field-group option-input-box">
+            <label class="field-label" for="time-window-input">&plusmn; Time Window (Hours)</label>
+            <input type="number" id="time-window-input" value="24" min="0" step="1">
+          </div>
+
+          <label class="toggle-pill" title="Convert positive amounts on Refund/Chargeback/Reversal status rows to negative amounts before matching">
+            <input type="checkbox" id="normalize-refund-toggle">
+            <span>Normalize Refund Sign</span>
+          </label>
+        </div>
+
+        <button type="button" class="btn btn-emerald" id="run-recon-btn" disabled>
+          Run Reconciliation
+        </button>
+      </div>
+
+      <div id="recon-alerts" style="margin-top: 12px;"></div>
+    </section>
+
+    <!-- Summary KPI Cards -->
+    <section class="kpi-strip" id="kpi-strip" aria-label="Reconciliation Summary Metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Rows (A / B)</div>
+        <div class="kpi-value" id="kpi-rows">0 / 0</div>
+        <div class="kpi-sub" id="kpi-rows-sub">Load CSVs to start</div>
+      </div>
+      <div class="kpi-card kpi-emerald">
+        <div class="kpi-label">Exact Matches</div>
+        <div class="kpi-value" id="kpi-exact">0</div>
+        <div class="kpi-sub">100% ID &amp; amount match</div>
+      </div>
+      <div class="kpi-card kpi-cyan">
+        <div class="kpi-label">Fuzzy Matches</div>
+        <div class="kpi-value" id="kpi-fuzzy">0</div>
+        <div class="kpi-sub">Within &plusmn; tol &amp; window</div>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-label">Amount Mismatches</div>
+        <div class="kpi-value" id="kpi-mismatch">0</div>
+        <div class="kpi-sub">Fee, FX, or sign delta</div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div class="kpi-label">Missing (A / B)</div>
+        <div class="kpi-value" id="kpi-missing">0 / 0</div>
+        <div class="kpi-sub">Unmatched rows</div>
+      </div>
+      <div class="kpi-card kpi-violet">
+        <div class="kpi-label">Duplicates</div>
+        <div class="kpi-value" id="kpi-duplicates">0</div>
+        <div class="kpi-sub">Repeated IDs</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Net Variance (A &minus; B)</div>
+        <div class="kpi-value" id="kpi-variance">0.00</div>
+        <div class="kpi-sub" id="kpi-variance-sub">Volume A vs Volume B</div>
+      </div>
+    </section>
+
+    <!-- Results Table & Exports -->
+    <section class="card" id="results-card" aria-label="Reconciliation Results">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Reconciliation Exceptions &amp; Matches</h2>
+          <p class="card-subtitle">DOM rendering is capped at 500 rows per page for instant performance on 100k+ row ledgers.</p>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="export-csv-btn" disabled>
+            Export Exceptions CSV <span class="badge badge-pro" id="export-csv-badge">Pro</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="export-audit-btn" disabled>
+            Export Printable Audit Report (HTML/PDF) <span class="badge badge-pro" id="export-audit-badge">Pro</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="export-pro-banner" class="pro-cta-strip">
+        <div>
+          <strong>Pro Audit Exports &amp; Fuzzy Engine:</strong> Unlock formula-safe Exceptions CSV and SHA-256 Printable Audit Reports (HTML/PDF), unlimited CSV rows, and custom presets.
+        </div>
+        <button type="button" class="btn btn-pro btn-sm" data-open-license>Upgrade to Pro ($9/mo or $29 launch)</button>
+      </div>
+
+      <div id="currency-breakdown" class="currency-strip hidden"></div>
+
+      <div class="filter-toolbar">
+        <div class="filter-tabs" id="filter-tabs" role="group" aria-label="Filter reconciliation records">
+          <button type="button" class="filter-btn" data-filter="all_exceptions" aria-pressed="true">
+            All Exceptions <span class="filter-count" id="count-all_exceptions">0</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="amount_mismatch" aria-pressed="false">
+            Amount Mismatch <span class="filter-count" id="count-amount_mismatch">0</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="missing_in_b" aria-pressed="false">
+            Missing in B <span class="filter-count" id="count-missing_in_b">0</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="missing_in_a" aria-pressed="false">
+            Missing in A <span class="filter-count" id="count-missing_in_a">0</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="duplicate_id" aria-pressed="false">
+            Duplicates <span class="filter-count" id="count-duplicate_id">0</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="fuzzy_match" aria-pressed="false">
+            Fuzzy Matched <span class="filter-count" id="count-fuzzy_match">0</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="exact_match" aria-pressed="false">
+            Exact Matched <span class="filter-count" id="count-exact_match">0</span>
+          </button>
+        </div>
+
+        <div class="search-box">
+          <input type="text" id="table-search-input" placeholder="Search ID, currency, or hint..." aria-label="Filter visible results">
+        </div>
+      </div>
+
+      <div id="table-slice-notice" class="slice-bar hidden">
+        <span id="slice-notice-text"></span>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="page-prev-btn">Previous 500</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="page-next-btn">Next 500</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Transaction ID</th>
+              <th>Currency</th>
+              <th class="num">Amount A</th>
+              <th class="num">Amount B</th>
+              <th class="num">Delta (A &minus; B)</th>
+              <th>Date A</th>
+              <th>Date B</th>
+              <th>Notes / Hint</th>
+            </tr>
+          </thead>
+          <tbody id="results-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PRICING & FAQ SECTION -->
+    <section class="pricing-section" id="pricing">
+      <h2 class="section-heading">Simple, Offline-First Pricing</h2>
+      <p class="section-lead">Core CSV reconciliation up to 500 rows per file is free forever. Upgrade to Pro for unlimited rows, Fuzzy Fee/Timestamp Matching, custom presets, and SHA-256 audit exports.</p>
+
+      <div class="pricing-grid">
+        <div class="pricing-card">
+          <div>
+            <span class="badge badge-free">Free Forever</span>
+            <div class="price-tag">$0 <span>/ forever</span></div>
+            <p class="muted" style="margin: 0;">Fast daily checks for small batches.</p>
+            <ul class="feature-list">
+              <li>Up to 500 rows per CSV file</li>
+              <li>Exact ID &amp; integer minor-unit matching</li>
+              <li>Built-in Generic, Stripe &amp; PayPal presets</li>
+              <li>Duplicate, missing row &amp; mismatch detection</li>
+              <li>Installable offline PWA &middot; 0 bytes uploaded</li>
+            </ul>
+          </div>
+          <a class="btn btn-secondary" href="#mapping-card">Use Free Workbench</a>
+        </div>
+
+        <div class="pricing-card">
+          <div>
+            <span class="badge badge-pro">Pro Monthly</span>
+            <div class="price-tag">$9 <span>/ month</span></div>
+            <p class="muted" style="margin: 0;">Flexible monthly license via Polar.sh. Cancel anytime.</p>
+            <ul class="feature-list">
+              <li>Unlimited CSV rows (100k+ supported locally)</li>
+              <li>Pro Fuzzy Match (&plusmn; amount &amp; time window)</li>
+              <li>Formula-safe Exceptions CSV Export</li>
+              <li>Printable Audit Report (HTML/PDF) + SHA-256 hashes</li>
+              <li>Save &amp; manage custom mapping presets</li>
+            </ul>
+          </div>
+          <a class="btn btn-primary" data-checkout-plan="monthly" href="https://buy.polar.sh/polar_cl_KSxAwBHoOxC11nueOFW6JQnmZpxnYEcSuLnLX09KGkz" target="_blank" rel="noopener noreferrer">
+            Get Pro Monthly ($9/mo)
+          </a>
+        </div>
+
+        <div class="pricing-card featured">
+          <div>
+            <span class="badge badge-pro">Pro Lifetime &middot; Launch Special</span>
+            <div class="price-tag">$39 <span>one-time</span></div>
+            <div class="promo-callout">Launch Promo: $29 Lifetime with code RECON10 (first 50 seats)</div>
+            <ul class="feature-list">
+              <li>Pay once, own Vela Recon Pro v1.x forever</li>
+              <li>Unlimited CSV rows + Fuzzy Fee/Time Matching</li>
+              <li>Formula-safe CSV &amp; SHA-256 Audit Report exports</li>
+              <li>Custom column mapping presets in localStorage</li>
+              <li>7-day offline grace cache &middot; 14-day refund guarantee</li>
+            </ul>
+          </div>
+          <a class="btn btn-pro" data-checkout-plan="lifetime" href="https://buy.polar.sh/polar_cl_OZmdQcrmforzprkf9Pu2YGiLflzDpmceUMPzz4KypFD" target="_blank" rel="noopener noreferrer">
+            Get Lifetime Pro ($29 w/ RECON10)
+          </a>
+        </div>
+      </div>
+
+      <h3 class="section-heading" style="font-size: 17px; margin-bottom: 12px;">Frequently Asked Questions</h3>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <h3>Are my bank statements or CSVs ever uploaded?</h3>
+          <p>Never. Vela Recon executes 100% locally in your browser using JavaScript and Web Crypto (<code>crypto.subtle</code>) for SHA-256 hashing. Zero bytes of financial data ever leave your machine.</p>
+        </div>
+        <div class="faq-item">
+          <h3>How does Vela Recon avoid floating-point rounding bugs?</h3>
+          <p>Every monetary field is parsed straight into integer minor units (for example, cents for USD/EUR and 0-decimal units for JPY/VND) using string digit scaling rather than IEEE-754 floats.</p>
+        </div>
+        <div class="faq-item">
+          <h3>How does Pro license activation work offline?</h3>
+          <p>Activating your Polar.sh license key sends only the key + organization/benefit ID to <code>api.polar.sh</code> and caches the status locally for 7 days with automatic offline grace fallback.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What is the refund policy?</h3>
+          <p>Every Pro purchase includes a 14-day no-questions-asked refund guarantee. Email <a href="mailto:nhatminh.dpl@gmail.com">nhatminh.dpl@gmail.com</a> with your Polar receipt for a prompt refund.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 Vela Micro-Studio &middot; Vela Recon v1.0.0 &middot; Zero Telemetry</span>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="#pricing">Pricing</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="mailto:nhatminh.dpl@gmail.com">Support: nhatminh.dpl@gmail.com</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Pro License Modal -->
+  <div class="modal-backdrop hidden" id="license-modal" role="dialog" aria-modal="true" aria-labelledby="license-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="license-modal-title">Vela Recon Pro &amp; License Activation</h2>
+        <button type="button" class="modal-close" id="close-license-modal-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <p class="muted" style="margin-top: 0;">
+        Unlock unlimited CSV rows, Fuzzy Fee/Timestamp Matching, custom mapping presets, formula-safe Exceptions CSV, and SHA-256 Audit Reports.
+      </p>
+
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <a class="btn btn-primary" data-checkout-plan="monthly" href="https://buy.polar.sh/polar_cl_KSxAwBHoOxC11nueOFW6JQnmZpxnYEcSuLnLX09KGkz" target="_blank" rel="noopener noreferrer">
+          Monthly Pro &middot; $9/mo
+        </a>
+        <a class="btn btn-pro" data-checkout-plan="lifetime" href="https://buy.polar.sh/polar_cl_OZmdQcrmforzprkf9Pu2YGiLflzDpmceUMPzz4KypFD" target="_blank" rel="noopener noreferrer">
+          Lifetime Pro &middot; $39 ($29 w/ RECON10)
+        </a>
+      </div>
+
+      <div class="alert alert-info" style="font-size: 12.5px;">
+        Launch Promo: Use code <strong>RECON10</strong> at checkout for <strong>$29 Lifetime</strong> (first 50 seats). Covered by a 14-day no-questions-asked refund policy.
+      </div>
+
+      <div class="field-group" style="margin-bottom: 12px;">
+        <label class="field-label" for="license-key-input">Already purchased? Paste your Polar.sh License Key</label>
+        <input type="text" id="license-key-input" placeholder="RECON-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="btn-row" style="margin-bottom: 12px;">
+        <button type="button" class="btn btn-emerald" id="activate-license-btn">Activate License</button>
+        <button type="button" class="btn btn-ghost hidden" id="deactivate-license-btn">Deactivate / Clear Key</button>
+      </div>
+
+      <div id="license-modal-feedback"></div>
+
+      <p class="muted" style="font-size: 12px; margin-bottom: 0;">
+        Only your License Key + org/benefit ID is sent to <code>api.polar.sh</code> for verification.
+        Need help? <a href="mailto:nhatminh.dpl@gmail.com">nhatminh.dpl@gmail.com</a> &middot; <a href="./privacy.html">Privacy Policy</a>
+      </p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

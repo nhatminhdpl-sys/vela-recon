@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Vela Recon Icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <rect x="6" y="6" width="116" height="116" rx="22" fill="none" stroke="#334155" stroke-width="2"/>
+  <!-- Left Ledger Card -->
+  <rect x="24" y="30" width="36" height="58" rx="7" fill="#111827" stroke="#38bdf8" stroke-width="3"/>
+  <line x1="32" y1="44" x2="52" y2="44" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+  <line x1="32" y1="54" x2="50" y2="54" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  <line x1="32" y1="64" x2="46" y2="64" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+  <!-- Right Ledger Card -->
+  <rect x="68" y="30" width="36" height="58" rx="7" fill="#111827" stroke="#10b981" stroke-width="3"/>
+  <line x1="76" y1="44" x2="96" y2="44" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+  <line x1="76" y1="54" x2="94" y2="54" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+  <line x1="76" y1="64" x2="90" y2="64" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+  <!-- Reconciliation Checkmark Seal -->
+  <circle cx="64" cy="84" r="22" fill="#0b1120" stroke="url(#accent)" stroke-width="4"/>
+  <path d="M54 84 L61 91 L75 76" fill="none" stroke="url(#accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
